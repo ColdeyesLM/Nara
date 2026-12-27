@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nara · Apple Music 2026 封面拼图</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="brand-header">
+      <img class="brand-icon" src="../../icons/icon48.png" alt="Nara" />
+      <div class="brand-meta">
+        <h1>Nara</h1>
+        <p>Apple Music 2026 年度歌单全封面拼图</p>
+      </div>
+    </header>
+
+    <section class="status-card" id="statusCard">
+      <div class="status-row">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-title" id="statusTitle">正在检测当前标签页...</span>
+      </div>
+      <p class="status-sub" id="statusSub">支持任意 Apple Music 网页版歌单与 Replay 年度歌单</p>
+    </section>
+
+    <section class="options-row" id="optionsRow">
+      <label class="checkbox-label">
+        <input type="checkbox" id="deepScrollToggle" checked />
+        <span>自动滚动扫描歌单全部歌曲（歌单有多少首就提取多少张封面）</span>
+      </label>
+    </section>
+
+    <section class="progress-wrap hidden" id="progressWrap">
+      <div class="progress-header">
+        <span id="progressMessage">正在扫描歌单...</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </section>
+
+    <p class="error-banner hidden" id="errorBanner"></p>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="extractBtn" disabled>
+        提取歌单并生成 2026 海报
+      </button>
+
+      <div class="secondary-grid">
+        <button class="btn btn-secondary" id="openAppleMusicBtn">
+          打开 Apple Music
+        </button>
+        <button class="btn btn-secondary" id="openStudioBtn">
+          打开海报工坊
+        </button>
+      </div>
+    </div>
+
+    <footer class="popup-footer">
+      <span>20 并排在上 · 26 并排在下 · 像素方块 / 粗体裁剪双模式</span>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

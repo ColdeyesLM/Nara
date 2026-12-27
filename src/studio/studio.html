@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nara · Apple Music 2026 封面拼图工坊</title>
+  <link rel="stylesheet" href="studio.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="../../icons/icon48.png" alt="Nara" class="topbar-logo" />
+        <div>
+          <h1>Nara · 封面拼图工坊</h1>
+          <p id="playlistSourceMeta">准备加载歌单封面...</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="syncAppleBtn" title="从已打开的 Apple Music 网页标签页重新提取全部歌曲">
+          从 Apple Music 同步
+        </button>
+        <button class="btn btn-ghost" id="loadDemoBtn" title="加载内置 56 首演示歌单预览效果">
+          演示歌单
+        </button>
+        <button class="btn btn-ghost" id="uploadLocalBtn" title="导入本地专辑封面图片（可多选，不限张数）">
+          导入本地图片
+        </button>
+        <input type="file" id="localFileInput" accept="image/*" multiple class="hidden" />
+        <button class="btn btn-secondary" id="copyPngBtn">
+          复制图片
+        </button>
+        <button class="btn btn-primary" id="downloadPngBtn">
+          下载高清 PNG
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Poster Preview Stage -->
+      <section class="stage-column">
+        <div class="stage-status-bar">
+          <div class="pill-group">
+            <span class="info-pill" id="coverCountPill">等待封面数据</span>
+            <span class="info-pill accent hidden" id="dedupPill"></span>
+            <span class="info-pill warn hidden" id="deletedPill"></span>
+          </div>
+          <div class="stage-quick-actions">
+            <button class="quick-chip" id="quickRecomposeBtn" title="根据当前保留的封面重新随机组合">
+              重新随机组合
+            </button>
+            <button class="quick-chip" id="quickManageCoversBtn" title="打开封面管理并删除不需要的封面">
+              管理 / 删除封面
+            </button>
+            <span class="resolution-badge" id="resolutionBadge">1440 × 2560 px</span>
+          </div>
+        </div>
+
+        <div class="canvas-viewport">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="posterCanvas" width="1440" height="2560"></canvas>
+            <div class="loading-overlay hidden" id="loadingOverlay">
+              <div class="spinner"></div>
+              <p id="loadingLabel">正在加载高清专辑封面...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="toast hidden" id="toast"></div>
+      </section>
+
+      <!-- Control Dock -->
+      <aside class="controls-column">
+        <div class="controls-tabs">
+          <button class="tab-btn active" data-tab="style">海报样式</button>
+          <button class="tab-btn" data-tab="tracks">封面管理 (<span id="trackTabCount">0</span>)</button>
+        </div>
+
+        <!-- Tab 1: Style & Layout Controls -->
+        <div class="tab-panel" id="stylePanel">
+          <div class="control-group">
+            <label class="group-label">拼图呈现风格（自动适配歌单全部曲目数）</label>
+            <div class="segmented" data-control="style">
+              <button class="seg-btn active" data-value="pixel">
+                <span class="seg-title">像素方块拼图</span>
+                <span class="seg-sub">自适应格数 · 不裁剪</span>
+              </button>
+              <button class="seg-btn" data-value="bold-mask">
+                <span class="seg-title">粗体字形裁剪</span>
+                <span class="seg-sub">大字轮廓镂空</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="group-label">画面比例（竖向高清输出）</label>
+            <div class="segmented" data-control="aspect">
+              <button class="seg-btn active" data-value="9:16">
+                <span class="seg-title">9 : 16</span>
+                <span class="seg-sub">手机壁纸 / Story</span>
+              </button>
+              <button class="seg-btn" data-value="3:4">
+                <span class="seg-title">3 : 4</span>
+                <span class="seg-sub">海报 / 小红书</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Triple Background Architecture: Default | Luxury Gradient | Custom Image -->
+          <div class="control-group card-box">
+            <label class="group-label">海报背景</label>
+            <div class="segmented cols-3" data-control="backgroundMode">
+              <button class="seg-btn" data-value="default">默认背景</button>
+              <button class="seg-btn active" data-value="gradient">高级渐变</button>
+              <button class="seg-btn" data-value="image">自定义图片</button>
+            </div>
+
+            <!-- Sub-option A: Default Background -->
+            <div class="sub-panel hidden" id="defaultBgPanel">
+              <div class="segmented" data-control="defaultTheme">
+                <button class="seg-btn active" data-value="dark">默认深黑</button>
+                <button class="seg-btn" data-value="light">默认极简白</button>
+              </div>
+            </div>
+
+            <!-- Sub-option B: Luxury Color Gradient Swatches -->
+            <div class="sub-panel" id="gradientBgPanel">
+              <div class="swatch-grid" id="gradientSwatchGrid"></div>
+            </div>
+
+            <!-- Sub-option C: Custom Uploaded Background Image -->
+            <div class="sub-panel hidden" id="imageBgPanel">
+              <input type="file" id="bgImageFileInput" accept="image/*" class="hidden" />
+              <div class="bg-upload-empty" id="bgUploadEmpty">
+                <button class="btn btn-secondary bg-upload-btn" id="uploadBgImageBtn">
+                  上传本地背景图片
+                </button>
+                <span class="bg-upload-hint">支持 JPG / PNG / WebP，自动裁切铺满竖屏画布</span>
+              </div>
+              <div class="bg-upload-preview hidden" id="bgUploadPreview">
+                <img id="bgPreviewThumb" class="bg-preview-thumb" alt="自定义背景预览" />
+                <div class="bg-preview-meta">
+                  <div class="bg-preview-name" id="bgPreviewName">自定义背景</div>
+                  <div class="bg-preview-actions">
+                    <button class="mini-action" id="replaceBgImageBtn">更换图片</button>
+                    <button class="mini-action neutral" id="clearBgImageBtn">移除</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-image-sliders">
+                <div class="slider-row">
+                  <span>背景模糊</span>
+                  <input type="range" id="bgBlurSlider" min="0" max="36" value="0" />
+                  <span class="slider-val" id="bgBlurVal">0px</span>
+                </div>
+                <div class="slider-row">
+                  <span>遮罩压暗</span>
+                  <input type="range" id="bgDimSlider" min="0" max="75" value="28" />
+                  <span class="slider-val" id="bgDimVal">28%</span>
+                </div>
+                <div class="tone-row">
+                  <span>文字配色</span>
+                  <div class="segmented cols-3 compact" data-control="customBgTextTone">
+                    <button class="seg-btn active" data-value="auto">自动</button>
+                    <button class="seg-btn" data-value="light-text">浅色字</button>
+                    <button class="seg-btn" data-value="dark-text">深色字</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="label-row">
+              <label class="group-label">封面组合顺序</label>
+              <button class="mini-action hidden" id="reshuffleBtn">重新随机组合</button>
+            </div>
+            <div class="segmented cols-3" data-control="orderMode">
+              <button class="seg-btn active" data-value="rank">歌单顺序</button>
+              <button class="seg-btn" data-value="shuffle">随机组合</button>
+              <button class="seg-btn" data-value="color">色彩渐变</button>
+            </div>
+          </div>
+
+          <div class="control-group card-box">
+            <label class="switch-row">
+              <div>
+                <div class="switch-title">同专辑重复封面去重</div>
+                <div class="switch-desc">开启后仅保留每张专辑的一张封面，并按剩余数量自动重新排版</div>
+              </div>
+              <input type="checkbox" id="deduplicateToggle" class="toggle-input" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="control-group" id="pixelTuneGroup">
+            <label class="group-label">像素方块细节</label>
+            <div class="slider-row">
+              <span>方块圆角</span>
+              <input type="range" id="tileRadiusSlider" min="0" max="28" value="11" />
+              <span class="slider-val" id="tileRadiusVal">11%</span>
+            </div>
+            <div class="slider-row">
+              <span>方块间距</span>
+              <input type="range" id="tileGapSlider" min="3" max="18" value="10" />
+              <span class="slider-val" id="tileGapVal">10%</span>
+            </div>
+          </div>
+
+          <div class="control-group card-box">
+            <label class="group-label">中间文字（20 与 26 之间）</label>
+
+            <label class="input-field">
+              <span>用户名称（显示在上方，自动追加 's · 默认提取 Apple Music ID）</span>
+              <input type="text" id="userNameInput" value="AppleMusic" placeholder="输入用户名，留空则不显示" maxlength="32" />
+            </label>
+
+            <label class="input-field">
+              <span>主文案</span>
+              <input type="text" id="middleTextInput" value="年度音乐总结" placeholder="留空则不显示主文案" maxlength="36" />
+            </label>
+
+            <div class="font-controls">
+              <div class="segmented cols-3 compact" data-control="middleFont">
+                <button class="seg-btn active" data-value="pingfang">苹方</button>
+                <button class="seg-btn" data-value="roboto">Roboto</button>
+                <button class="seg-btn" data-value="yahei">微软雅黑</button>
+              </div>
+
+              <div class="style-toggle-row">
+                <button type="button" class="style-pill active" id="middleBoldBtn" title="切换粗体">
+                  <strong class="style-glyph">B</strong> 粗体
+                </button>
+                <button type="button" class="style-pill" id="middleItalicBtn" title="切换斜体">
+                  <em class="style-glyph">I</em> 斜体
+                </button>
+              </div>
+
+              <div class="slider-row">
+                <span>文字字号</span>
+                <input type="range" id="middleSizeSlider" min="60" max="160" value="100" />
+                <span class="slider-val" id="middleSizeVal">100%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group card-box">
+            <label class="switch-row">
+              <div>
+                <div class="switch-title">显示海报标题与落款文字</div>
+                <div class="switch-desc">关闭后仅保留“2026”与中间文字构图</div>
+              </div>
+              <input type="checkbox" id="showTextToggle" class="toggle-input" checked />
+              <span class="toggle-slider"></span>
+            </label>
+
+            <div class="text-fields" id="textFieldsWrap">
+              <label class="input-field">
+                <span>顶部副标</span>
+                <input type="text" id="eyebrowInput" value="APPLE MUSIC REPLAY" maxlength="40" />
+              </label>
+              <label class="input-field">
+                <span>主标题</span>
+                <input type="text" id="titleInput" value="2026 年度最爱歌单" maxlength="48" />
+              </label>
+              <label class="input-field">
+                <span>底部落款</span>
+                <input type="text" id="footerInput" value="MY 2026 PLAYLIST" maxlength="48" />
+              </label>
+
+              <div class="hf-style-section">
+                <div class="tone-row">
+                  <span>字体</span>
+                  <div class="segmented cols-3 compact" data-control="headerFooterFont">
+                    <button class="seg-btn active" data-value="pingfang">苹方</button>
+                    <button class="seg-btn" data-value="roboto">Roboto</button>
+                    <button class="seg-btn" data-value="yahei">微软雅黑</button>
+                  </div>
+                </div>
+
+                <div class="tone-row">
+                  <span>大小写</span>
+                  <div class="segmented cols-3 compact" data-control="headerFooterCase">
+                    <button class="seg-btn active" data-value="none">原样</button>
+                    <button class="seg-btn" data-value="upper">全大写</button>
+                    <button class="seg-btn" data-value="lower">全小写</button>
+                  </div>
+                </div>
+
+                <div class="slider-row">
+                  <span>标题字号</span>
+                  <input type="range" id="titleSizeSlider" min="60" max="150" value="100" />
+                  <span class="slider-val" id="titleSizeVal">100%</span>
+                </div>
+
+                <div class="slider-row">
+                  <span>落款字号</span>
+                  <input type="range" id="footerSizeSlider" min="60" max="160" value="100" />
+                  <span class="slider-val" id="footerSizeVal">100%</span>
+                </div>
+
+                <div class="slider-row">
+                  <span>字间距</span>
+                  <input type="range" id="hfLetterSpacingSlider" min="0" max="60" value="10" />
+                  <span class="slider-val" id="hfLetterSpacingVal">10%</span>
+                </div>
+
+                <div class="slider-row">
+                  <span>行间距</span>
+                  <input type="range" id="hfLineGapSlider" min="50" max="180" value="100" />
+                  <span class="slider-val" id="hfLineGapVal">100%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Cover Manager & Deletion -->
+        <div class="tab-panel hidden" id="tracksPanel">
+          <div class="tracks-header-box">
+            <p class="tracks-hint">
+              歌单全部歌曲均参与拼图。点击任意封面的 <strong>删除</strong> 后，程序会自动根据剩余数量重新随机组合海报。
+            </p>
+            <div class="tracks-search-row">
+              <input type="text" id="trackSearchInput" class="search-input" placeholder="搜索歌名、歌手或专辑..." />
+              <button class="mini-action hidden" id="resetExcludedBtn">恢复已删 (<span id="deletedCountSpan">0</span>)</button>
+            </div>
+          </div>
+          <div class="track-list" id="trackList"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="studio.js"></script>
+</body>
+</html>

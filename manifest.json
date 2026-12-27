@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "Nara — Apple Music 2026 封面拼图",
+  "short_name": "Nara",
+  "version": "1.0.0",
+  "description": "识别 Apple Music 网页版年度歌单或任意歌单，按实际曲目数量提取全部歌曲封面，支持删除封面并重新随机组合，生成 20 在上、26 在下的竖向 2026 拼图海报。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Nara — Apple Music 2026 封面拼图",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://music.apple.com/*",
+    "https://beta.music.apple.com/*",
+    "https://replay.music.apple.com/*",
+    "https://*.mzstatic.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://music.apple.com/*",
+        "https://beta.music.apple.com/*",
+        "https://replay.music.apple.com/*"
+      ],
+      "js": [
+        "src/content/page-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://music.apple.com/*",
+        "https://beta.music.apple.com/*",
+        "https://replay.music.apple.com/*"
+      ],
+      "js": [
+        "src/content/apple-music-extractor.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
